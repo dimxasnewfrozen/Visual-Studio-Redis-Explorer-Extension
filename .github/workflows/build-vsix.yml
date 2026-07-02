@@ -1,0 +1,69 @@
+name: Build and Package VSIX
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Derive version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
+            throw "Tag '${{ github.ref_name }}' must look like vX.Y.Z or vX.Y.Z.W"
+          }
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Set manifest version
+        shell: pwsh
+        run: |
+          $path = "source.extension.vsixmanifest"
+          [xml]$xml = Get-Content $path
+          $ns = New-Object System.Xml.XmlNamespaceManager($xml.NameTable)
+          $ns.AddNamespace("d", "http://schemas.microsoft.com/developer/vsx-schema/2011")
+          $identity = $xml.SelectSingleNode("//d:Identity", $ns)
+          $identity.SetAttribute("Version", "${{ steps.version.outputs.version }}")
+          $xml.Save($path)
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore
+        run: msbuild RedisExplorer.csproj /t:Restore /p:Configuration=Release
+
+      - name: Build and package VSIX
+        run: msbuild RedisExplorer.csproj /t:Build /p:Configuration=Release /p:DeployExtension=false
+
+      - name: Locate and rename VSIX
+        id: package
+        shell: pwsh
+        run: |
+          $vsix = Get-ChildItem -Path "bin\Release" -Filter "*.vsix" -Recurse | Select-Object -First 1
+          if (-not $vsix) { throw "No .vsix produced by the build" }
+          $dest = Join-Path $vsix.DirectoryName "RedisExplorer-${{ steps.version.outputs.version }}.vsix"
+          Move-Item $vsix.FullName $dest
+          echo "path=$dest" >> $env:GITHUB_OUTPUT
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedisExplorer-${{ steps.version.outputs.version }}
+          path: ${{ steps.package.outputs.path }}
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.package.outputs.path }}
+          generate_release_notes: true
