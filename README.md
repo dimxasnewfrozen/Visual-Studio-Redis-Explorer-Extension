@@ -67,3 +67,12 @@ Collections larger than 1,000 elements are loaded read-only (to avoid accidental
 - Key listing uses a single `KEYS`-style scan capped at 5,000 keys, with no search/filter box yet
 - No support for Stream, HyperLogLog, or Geo key types
 - No raw command console — all operations go through the structured editors above
+
+## Releasing
+
+Pushing a version tag triggers [.github/workflows/build-vsix.yml](.github/workflows/build-vsix.yml), which builds, packages, and versions the VSIX, then attaches it to a GitHub Release:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```

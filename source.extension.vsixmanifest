@@ -6,7 +6,6 @@
     <Description>Browse, edit, and manage Redis keys from a themed tool window inside Visual Studio.</Description>
     <MoreInfo>https://github.com/dimxasnewfrozen/Visual-Studio-Redis-Explorer-Extension</MoreInfo>
     <Tags>Redis, Database, NoSQL, Cache, Tools, StackExchange.Redis</Tags>
-    <GettingStartedGuide>https://github.com/dimxasnewfrozen/Visual-Studio-Redis-Explorer-Extension/blob/main/README.md</GettingStartedGuide>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.14, )">
